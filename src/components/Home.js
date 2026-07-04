@@ -1,10 +1,18 @@
 import React from 'react'
+import { compose } from 'recompose'
+import { connect } from '@ln613/state'
+import { withMount } from '@ln613/compose'
 import ImageSlider from './ImageSlider'
 import { withMobile } from '@ln613/ui/semantic'
+import actions from 'utils/actions'
+import { homeSelector } from 'utils/selectors'
 
-const cards = [
-  'https://www.youtube.com/embed/Bb1R3HeYcyA',
-  'https://www.youtube.com/embed/39FM60HwSnY',
+// The first two entries are YouTube videos; their ids are NOT hardcoded here —
+// they come from lookup.videos (stored in the DB, managed on the admin Pictures
+// page). 'video' is just a marker for those slots.
+export const cards = [
+  'video',
+  'video',
   'News',
   'Court',
   'Club',
@@ -14,16 +22,20 @@ const cards = [
   'Students',
   'VIP',
 ]
-const num = [1, 1, 4, 8, 3, 5, 2, 6, 6, 4]
 
-const c1 = m => (
+export const isVideoCard = c => c === 'video'
+
+// 0-based index of a video card among the video cards (card 0 -> 0, card 1 -> 1)
+const videoOrdinal = i => cards.slice(0, i + 1).filter(isVideoCard).length - 1
+
+const c1 = (m, counts, videos) => (
   <div className={`fw pb16 ${m ? '' : 'ph8'}`}>
     {cards.map((c, i) =>
       m ? (
-        c2(c, i, m)
+        c2(c, i, m, counts, videos)
       ) : (
         <div key={i} className="f w20 p8">
-          {c2(c, i, m)}
+          {c2(c, i, m, counts, videos)}
         </div>
       )
     )}
@@ -34,10 +46,19 @@ const D1 = ({ isMobile, children }) => (
   <div className={`${isMobile ? '' : 'card'} fv w100`}>{children}</div>
 )
 
-const c2 = (c, i, m) => {
-  if (c.slice(0, 4) === 'http') return <D1 isMobile={m}>{yt(c, m)}</D1>
+const c2 = (c, i, m, counts, videos) => {
+  if (isVideoCard(c)) {
+    const id = (videos || [])[videoOrdinal(i)]
+    return <D1 isMobile={m}>{id ? yt(`https://www.youtube.com/embed/${id}`, m) : null}</D1>
+  }
   const c3 = (
-    <ImageSlider n={num[i]} f={i} name={c} t={6} filter="c_fill,w_600,h_450" />
+    <ImageSlider
+      n={counts['slider-' + i] || 0}
+      f={i}
+      name={c}
+      t={6}
+      filter="c_fill,w_600,h_450"
+    />
   )
   const c4 = <div className="p8 fs18 tac">{c}</div>
 
@@ -65,59 +86,17 @@ const yt = (s, m) => (
   ></iframe>
 )
 
-const Home = ({ isMobile }) => (
+const Home = ({ isMobile, lookup }) => {
+  const counts = (lookup && lookup.cdCounts) || {}
+  const videos = (lookup && lookup.videos) || []
+  const news = (lookup && lookup.news) || ''
+  return (
   <div>
-    <div className="p16">
-      <h2 style={{ color: 'red' }}>VTTC Goes Live</h2>
-      <div style={{ marginBottom: 8 }}>
-        We're excited to launch our new online platform with:
-      </div>
-      <ul style={{ marginTop: 0, marginBottom: 12 }}>
-        <li>
-          <strong>Online registration.</strong> Sign up once and register for any
-          upcoming event without paperwork at the club.
-        </li>
-        <li>
-          <strong>Live scores from every table.</strong> Scheduling and live
-          scores are displayed at the club and online so everyone can follow
-          along in real time.
-        </li>
-        <li>
-          <strong>Real-time table assignments and match queue.</strong> Know
-          exactly when and where you play.
-        </li>
-      </ul>
-      <div style={{ marginBottom: 8 }}>
-        Before your next event, please:
-      </div>
-      <ol style={{ marginTop: 0, marginBottom: 12 }}>
-        <li style={{ marginBottom: 8 }}>
-          <strong>Sign up and register online.</strong>
-          <br />
-          If you've played at VTTC before and have an existing rating, you'll
-          find your name and current rating in the players dropdown during
-          sign-up — just select yourself, then enter and verify your email
-          address to claim the account.
-          <br />
-          If you run into any trouble during sign-up, please come to the club
-          and we will help you set it up.
-        </li>
-        <li>
-          <strong>Bring your phone on match day.</strong>
-          <br />
-          Players are now responsible for keeping score on their phones so
-          results can be reflected in real time across the club. Make sure your
-          device is charged before you arrive.
-        </li>
-      </ol>
-      <div>
-        Thank you for being part of VTTC — we look forward to seeing you on the
-        tables.
-      </div>
-    </div>
+    {/* News section — editable on the admin News page (stored in DB config) */}
+    <div className="p16" dangerouslySetInnerHTML={{ __html: news }} />
 
     <div className="p8"></div>
-    <ImageSlider n={3} t={6} fitHeight={!isMobile} />
+    <ImageSlider n={counts['slider'] || 0} t={6} fitHeight={!isMobile} />
 
     <div className="p16">
       <h2>Introduction</h2>
@@ -128,10 +107,15 @@ const Home = ({ isMobile }) => (
       </div>
     </div>
 
-    {c1(isMobile)}
+    {c1(isMobile, counts, videos)}
   </div>
-)
+  )
+}
 
-export default withMobile(Home)
+export default compose(
+  connect(homeSelector, actions),
+  withMount(p => p.getLookup()),
+  withMobile
+)(Home)
 
 //2021 MVTTL U-2000 will start on Mar. 26th. The doubles game will be replaced by a single game in order to keep social distance.

@@ -623,6 +623,7 @@ const monthRatings = createSelector(allHistory, h =>
 export const successSelector = a =>
   mapStateWithSelectors({ success: success(a) })
 export const lookupSelector = mapStateWithSelectors({ lookup, lang, isMobile })
+export const homeSelector = mapStateWithSelectors({ lookup })
 export const langSelector = mapStateWithSelectors({ lang })
 export const catsSelector = mapStateWithSelectors({
   cats,

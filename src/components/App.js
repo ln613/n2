@@ -32,6 +32,8 @@ import AdminMenu from '../admin/Menu'
 import AdminCats from '../admin/Cats'
 import AdminCat from '../admin/Cat'
 import AdminConvert from '../admin/Convert'
+import AdminPictures from '../admin/Pictures'
+import AdminNews from '../admin/News'
 import AdminProducts from '../admin/Products'
 import AdminProduct from '../admin/Product'
 import AdminTournaments from '../admin/Tournaments'
@@ -191,6 +193,8 @@ const AdminContent = () => (
   <Switch>
     <Route exact path="/admin" component={AdminTournaments} />
     <Route exact path="/admin/convert" component={AdminConvert} />
+    <Route exact path="/admin/pictures" component={AdminPictures} />
+    <Route exact path="/admin/news" component={AdminNews} />
     <Route exact path="/admin/cats" component={AdminCats} />
     <Route path="/admin/cats/:id" component={AdminCat} />
     <Route exact path="/admin/products" component={AdminProducts} />
@@ -212,7 +216,7 @@ const AdminContent = () => (
 const AdminMainMenu = withMobile(({ isMobile }) => (
   <div className={isMobile ? 'fv' : 'f'}>
     <AdminMenu />
-    {isMobile ? <hr /> : null}
+    {isMobile ? <div className="mt16" /> : null}
     <div className={isMobile ? '' : 'ph16'}>
       <AdminContent />
     </div>
@@ -229,13 +233,13 @@ const Vttc = () => (
   </div>
 )
 
-const Admin = () => (
+const Admin = withMobile(({ isMobile }) => (
   <div className="p16">
     <AdminHeader />
-    <hr />
+    {isMobile ? null : <hr />}
     <AdminMainMenu />
   </div>
-)
+))
 
 const App = () => (
   <Switch>

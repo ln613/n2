@@ -3,6 +3,12 @@ import {
   connectDB,
   cdList,
   cdupload,
+  cdFolder,
+  cdDelete,
+  cdDeleteFolder,
+  cdRenumber,
+  setVideo,
+  setNews,
   initdata,
   backup,
   updateRating,
@@ -52,6 +58,18 @@ export const handler = async (event, context) => {
       r = await cdList()
     } else if (q.cdupload) {
       r = await cdupload(body)
+    } else if (q.cdfolder) {
+      r = await cdFolder(q.folder)
+    } else if (q.cddelete) {
+      r = await cdDelete(body.public_id)
+    } else if (q.cddeleteall) {
+      r = await cdDeleteFolder(body.folder)
+    } else if (q.cdrenumber) {
+      r = await cdRenumber(q.folder)
+    } else if (q.setvideo) {
+      r = await setVideo(+body.index, body.videoId)
+    } else if (q.setnews) {
+      r = await setNews(body.news)
     } else if (q.genrr) {
       r = await genrr(body)
     } else if (q.gengroup) {

@@ -142,6 +142,21 @@ export const cdVersion = () =>
     .resources({ max_results: 500 })
     .then(r => sortWith([descend(prop('version'))], r.resources)[0].version)
 
+// Single resources() call returning both the latest version and a map of
+// folder -> image count (e.g. { slider: 3, 'slider-2': 4, ... }).
+export const cdInfo = () =>
+  cd.v2.api.resources({ max_results: 500 }).then(({ resources }) => ({
+    cdVersion: sortWith([descend(prop('version'))], resources)[0].version,
+    cdCounts: resources.reduce((acc, r) => {
+      const i = r.public_id.lastIndexOf('/')
+      if (i > 0) {
+        const folder = r.public_id.slice(0, i)
+        acc[folder] = (acc[folder] || 0) + 1
+      }
+      return acc
+    }, {}),
+  }))
+
 export const cdupload = ({ url, folder, name }) =>
   cd.v2.uploader.upload(url, {
     public_id: folder + '/' + name,
@@ -149,6 +164,84 @@ export const cdupload = ({ url, folder, name }) =>
     unique_filename: false,
     overwrite: true,
   })
+
+// Numeric suffix of a public_id, e.g. "slider-2/10" -> 10
+const cdNum = r => +r.public_id.slice(r.public_id.lastIndexOf('/') + 1)
+
+export const cdFolder = folder =>
+  cd.v2.api
+    .resources({ type: 'upload', prefix: folder + '/', max_results: 500 })
+    .then(r => sortWith([ascend(cdNum)], r.resources))
+
+export const cdDelete = publicId => cd.v2.uploader.destroy(publicId)
+
+export const cdDeleteFolder = folder =>
+  cd.v2.api.delete_resources_by_prefix(folder + '/')
+
+// Compact image names to a gapless 1..n sequence. Processing in ascending
+// numeric order guarantees each target slot is already free, so no collisions.
+export const cdRenumber = async folder => {
+  const resources = await cdFolder(folder)
+  let i = 0
+  for (const r of resources) {
+    i += 1
+    const target = folder + '/' + i
+    if (r.public_id !== target)
+      await cd.v2.uploader.rename(r.public_id, target, { overwrite: true })
+  }
+  return cdFolder(folder)
+}
+
+// Site config (single doc). Holds the home page YouTube video ids and the
+// editable News section html so they are no longer hardcoded. Seeds/backfills
+// defaults on read.
+const defaultVideos = ['Bb1R3HeYcyA', '39FM60HwSnY']
+
+const defaultNews = `<h2 style="color: red">VTTC Goes Live</h2>
+<div style="margin-bottom: 8px">We're excited to launch our new online platform with:</div>
+<ul style="margin-top: 0; margin-bottom: 12px">
+  <li><strong>Online registration.</strong> Sign up once and register for any upcoming event without paperwork at the club.</li>
+  <li><strong>Live scores from every table.</strong> Scheduling and live scores are displayed at the club and online so everyone can follow along in real time.</li>
+  <li><strong>Real-time table assignments and match queue.</strong> Know exactly when and where you play.</li>
+</ul>
+<div style="margin-bottom: 8px">Before your next event, please:</div>
+<ol style="margin-top: 0; margin-bottom: 12px">
+  <li style="margin-bottom: 8px"><strong>Sign up and register online.</strong><br />If you've played at VTTC before and have an existing rating, you'll find your name and current rating in the players dropdown during sign-up — just select yourself, then enter and verify your email address to claim the account.<br />If you run into any trouble during sign-up, please come to the club and we will help you set it up.</li>
+  <li><strong>Bring your phone on match day.</strong><br />Players are now responsible for keeping score on their phones so results can be reflected in real time across the club. Make sure your device is charged before you arrive.</li>
+</ol>
+<div>Thank you for being part of VTTC — we look forward to seeing you on the tables.</div>`
+
+export const getConfig = async () => {
+  let c = await getById('config', 1)
+  if (!c) {
+    c = { id: 1, videos: defaultVideos, news: defaultNews }
+    await db.collection('config').insertOne({ ...c })
+    return c
+  }
+  // Backfill fields added after the doc was first created.
+  const patch = {}
+  if (!c.videos) patch.videos = defaultVideos
+  if (c.news == null) patch.news = defaultNews
+  if (Object.keys(patch).length) {
+    await db.collection('config').updateOne({ id: 1 }, { $set: patch })
+    c = { ...c, ...patch }
+  }
+  return c
+}
+
+export const setVideo = async (index, videoId) => {
+  const c = await getConfig()
+  const videos = (c.videos || []).slice()
+  videos[index] = videoId
+  await db.collection('config').updateOne({ id: 1 }, { $set: { videos } })
+  return videos
+}
+
+export const setNews = async news => {
+  await getConfig()
+  await db.collection('config').updateOne({ id: 1 }, { $set: { news } })
+  return { news }
+}
 
 export const getPlayerGames = id =>
   db

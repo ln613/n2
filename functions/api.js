@@ -7,7 +7,8 @@ import {
   search,
   getPlayerRating,
   getPlayerGames,
-  cdVersion,
+  cdInfo,
+  getConfig,
   getNewGameId,
   getDetail,
   update,
@@ -41,9 +42,16 @@ export const handler = async (event, context) => {
   let r = {}
 
   if (lookup) {
-    const version = await cdVersion()
+    const { cdVersion, cdCounts } = await cdInfo()
     const cats = await get('cats')
-    r = { cats, cdVersion: version }
+    const config = await getConfig()
+    r = {
+      cats,
+      cdVersion,
+      cdCounts,
+      videos: config.videos || [],
+      news: config.news || '',
+    }
   } else if (newgameid) {
     r = await getNewGameId()
   } else if (idname) {

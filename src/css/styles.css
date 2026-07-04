@@ -70,6 +70,28 @@ img.show {
   margin: 0;
 }
 
+/* Mobile admin menu: wrap 7 items into a clean 3-col grid with real
+   vertical + horizontal cell borders (Semantic's :before dividers don't
+   work once rows wrap). */
+.ui.menu.admin-grid {
+  flex-wrap: wrap;
+  overflow: hidden; /* clip cell borders to the rounded corners */
+}
+.ui.menu.admin-grid .item {
+  border-right: 1px solid rgba(34, 36, 38, 0.15);
+  border-bottom: 1px solid rgba(34, 36, 38, 0.15);
+}
+.ui.menu.admin-grid .item:before {
+  display: none; /* drop Semantic's default vertical divider */
+}
+.ui.menu.admin-grid .item:nth-child(3n) {
+  border-right: none; /* right column: the outer box border handles it */
+}
+.ui.menu.admin-grid .item:last-child {
+  border-right: none;
+  border-bottom: none;
+}
+
 hr {
   border-top: 1px solid rgba(34, 36, 38, 0.15);
   border-left: 0px;
