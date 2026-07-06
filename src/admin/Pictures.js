@@ -7,16 +7,23 @@ import { uploadVideo, hasYoutubeConfig } from 'utils/youtube'
 // Folder options come from the Home page cards. The first entries are YouTube
 // videos, shown as "Video 1", "Video 2". A non-video card at index i maps to
 // the Cloudinary folder "slider-{i}".
-const folderOptions = cards.map((c, i) => {
-  if (isVideoCard(c)) {
-    const n = cards.slice(0, i + 1).filter(isVideoCard).length
-    return { text: `Video ${n}`, value: i }
-  }
-  return { text: c, value: i }
-})
+// "Banner" is the home page top slider, which lives in the "slider" folder.
+const folderOptions = [{ text: 'Banner', value: 'banner' }].concat(
+  cards.map((c, i) => {
+    if (isVideoCard(c)) {
+      const n = cards.slice(0, i + 1).filter(isVideoCard).length
+      return { text: `Video ${n}`, value: i }
+    }
+    return { text: c, value: i }
+  })
+)
 
 // 0-based index of a video card among the video cards
 const videoOrdinal = i => cards.slice(0, i + 1).filter(isVideoCard).length - 1
+
+// Cloudinary folder for a selected dropdown value: 'banner' -> the home top
+// slider ("slider"); a card index i -> "slider-{i}".
+const toCloudFolder = f => (f === 'banner' ? 'slider' : 'slider-' + f)
 
 const ALLOWED = ['image/png', 'image/jpeg']
 const isAllowed = f => ALLOWED.includes(f.type) || /\.(png|jpe?g)$/i.test(f.name)
@@ -62,7 +69,8 @@ const Pictures = () => {
   const picInput = useRef(null)
 
   const isVideo = folder != null && isVideoCard(cards[folder])
-  const cloudFolder = folder == null ? null : 'slider-' + folder
+  const cloudFolder = folder == null ? null : toCloudFolder(folder)
+  const folderLabel = folder === 'banner' ? 'Banner' : cards[folder]
   const showStep2 = folder != null && !isVideo
   const blocked = busy || uploading
   const videoIdx = isVideo ? videoOrdinal(folder) : -1
@@ -81,7 +89,7 @@ const Pictures = () => {
       return
     }
     setLoading(true)
-    const r = await post('cdfolder=1&folder=slider-' + folder)
+    const r = await post('cdfolder=1&folder=' + toCloudFolder(folder))
     setImages(Array.isArray(r) ? r : [])
     setLoading(false)
   }, [folder])
@@ -262,7 +270,7 @@ const Pictures = () => {
             style={{ justifyContent: 'space-between', alignItems: 'center' }}
           >
             <h4 style={{ margin: 0 }}>
-              Step 2 - Images in "{cards[folder]}" ({images.length})
+              Step 2 - Images in "{folderLabel}" ({images.length})
             </h4>
             <div>
               <input
