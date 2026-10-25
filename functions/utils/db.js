@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb'
 import cd from 'cloudinary'
+import axios from 'axios'
 import {
   sortWith,
   ascend,
@@ -190,6 +191,61 @@ export const cdRenumber = async folder => {
       await cd.v2.uploader.rename(r.public_id, target, { overwrite: true })
   }
   return cdFolder(folder)
+}
+
+// Convert a doc/docx/pdf (given a public url) to one PNG per page via
+// CloudConvert, then upload each page into the Cloudinary folder. Returns the
+// renumbered folder listing. Requires CLOUDCONVERT_API_KEY.
+const CC_KEY = process.env.CLOUDCONVERT_API_KEY
+
+const cc = (host, path, method, data) =>
+  axios({
+    url: host + path,
+    method,
+    headers: { Authorization: 'Bearer ' + CC_KEY },
+    data,
+  }).then(r => r.data)
+
+export const cdDocUpload = async ({ url, filename, folder }) => {
+  if (!CC_KEY) throw new Error('CLOUDCONVERT_API_KEY is not set')
+
+  // 1) Create a job: import the file -> convert to png (one per page) -> export urls
+  const create = await cc('https://api.cloudconvert.com/v2', '/jobs', 'post', {
+    tasks: {
+      'import-file': { operation: 'import/url', url, filename },
+      'convert-file': {
+        operation: 'convert',
+        input: 'import-file',
+        output_format: 'png',
+        pixel_density: 150,
+      },
+      'export-file': { operation: 'export/url', input: 'convert-file' },
+    },
+  })
+
+  // 2) Block until the job finishes (sync host long-polls).
+  const done = await cc(
+    'https://sync.api.cloudconvert.com/v2',
+    '/jobs/' + create.data.id,
+    'get'
+  )
+  const exportTask = (done.data.tasks || []).find(t => t.name === 'export-file')
+  if (!exportTask || exportTask.status !== 'finished')
+    throw new Error('Document conversion failed')
+
+  // 3) Upload each page png (in page order) after the current max name.
+  const files = ((exportTask.result && exportTask.result.files) || [])
+    .slice()
+    .sort((a, b) =>
+      a.filename.localeCompare(b.filename, undefined, { numeric: true })
+    )
+  const existing = await cdFolder(folder)
+  let n = existing.reduce((m, r) => Math.max(m, cdNum(r)), 0)
+  for (const f of files) {
+    n += 1
+    await cdupload({ url: f.url, folder, name: n })
+  }
+  return cdRenumber(folder)
 }
 
 // Site config (single doc). Holds the home page YouTube video ids and the

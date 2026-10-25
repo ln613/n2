@@ -60,6 +60,8 @@ const menus = [
   'Contact',
 ]
 
+// Flip to true to show the LIVE button in the top bar again.
+const SHOW_LIVE = false
 const LIVE_URL = 'https://vttc-live.netlify.app'
 
 const LiveButton = () => (
@@ -138,7 +140,7 @@ const MainMenu1 = ({ children, visible, setVisible }) => (
               onClick={() => setVisible(!visible)}
               icon="sidebar"
             />
-            <LiveButton />
+            {SHOW_LIVE && <LiveButton />}
             <SMenu.Menu position="right">{rightItems}</SMenu.Menu>
           </SMenu>
           {children}
@@ -147,7 +149,7 @@ const MainMenu1 = ({ children, visible, setVisible }) => (
     </Mobile>
     <Desktop>
       <SMenu inverted color="blue" style={{ margin: 0 }}>
-        <LiveButton />
+        {SHOW_LIVE && <LiveButton />}
         {menuItems(menus, setVisible)}
         <SMenu.Menu position="right">{rightItems}</SMenu.Menu>
       </SMenu>

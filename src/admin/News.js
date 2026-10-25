@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Button } from 'semantic-ui-react'
 import { admin, api } from 'utils/actions'
 import { sanitizeHtml } from 'utils/sanitizeHtml'
+import { uploadRaw } from 'utils/cloudinary'
 
 const post = (qs, body) =>
   fetch(admin + qs, {
@@ -41,9 +42,11 @@ const COLORS = [
 const News = () => {
   const editor = useRef(null)
   const imgInput = useRef(null)
+  const fileInput = useRef(null)
   const savedRange = useRef(null)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [linking, setLinking] = useState(false)
 
   useEffect(() => {
     // Emit inline CSS (e.g. <span style="color:..">) rather than deprecated tags.
@@ -90,10 +93,26 @@ const News = () => {
     withSelection(() => exec(command, value))
   }
 
+  const hasSelection = () =>
+    savedRange.current && !savedRange.current.collapsed
+
+  // Link the selected text to a file: pick it, upload to Cloudinary, link it.
   const addLink = e => {
     e.preventDefault()
-    const url = window.prompt('Link URL:')
+    saveSel()
+    if (!hasSelection()) return alert('Select the text to link first.')
+    fileInput.current && fileInput.current.click()
+  }
+
+  const onPickFile = async e => {
+    const file = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    setLinking(true)
+    const url = await uploadRaw(file, 'news').catch(() => null)
+    setLinking(false)
     if (url) withSelection(() => exec('createLink', url))
+    else alert('File upload failed.')
   }
 
   const onPickImage = async e => {
@@ -147,7 +166,13 @@ const News = () => {
           <i>I</i>
         </Tool>
         <Tool onMouseDown={cmd('insertUnorderedList')} icon="list ul" />
-        <Tool onMouseDown={addLink} icon="linkify" />
+        <Tool
+          onMouseDown={addLink}
+          icon="linkify"
+          title="Link selected text to a file"
+          loading={linking}
+          disabled={linking}
+        />
         <Tool
           onMouseDown={e => {
             e.preventDefault()
@@ -189,6 +214,7 @@ const News = () => {
           hidden
           onChange={onPickImage}
         />
+        <input ref={fileInput} type="file" hidden onChange={onPickFile} />
       </div>
 
       <div

@@ -7,6 +7,7 @@ import {
   cdDelete,
   cdDeleteFolder,
   cdRenumber,
+  cdDocUpload,
   setVideo,
   setNews,
   initdata,
@@ -66,6 +67,12 @@ export const handler = async (event, context) => {
       r = await cdDeleteFolder(body.folder)
     } else if (q.cdrenumber) {
       r = await cdRenumber(q.folder)
+    } else if (q.cddoc) {
+      r = await cdDocUpload({
+        url: body.url,
+        filename: body.filename,
+        folder: q.folder,
+      })
     } else if (q.setvideo) {
       r = await setVideo(+body.index, body.videoId)
     } else if (q.setnews) {

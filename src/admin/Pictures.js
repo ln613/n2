@@ -3,6 +3,7 @@ import { Dropdown, Button, Dimmer, Loader, Progress } from 'semantic-ui-react'
 import { admin, api } from 'utils/actions'
 import { cards, isVideoCard } from '../components/Home'
 import { uploadVideo, hasYoutubeConfig } from 'utils/youtube'
+import { uploadRaw } from 'utils/cloudinary'
 
 // Folder options come from the Home page cards. The first entries are YouTube
 // videos, shown as "Video 1", "Video 2". A non-video card at index i maps to
@@ -25,8 +26,15 @@ const videoOrdinal = i => cards.slice(0, i + 1).filter(isVideoCard).length - 1
 // slider ("slider"); a card index i -> "slider-{i}".
 const toCloudFolder = f => (f === 'banner' ? 'slider' : 'slider-' + f)
 
-const ALLOWED = ['image/png', 'image/jpeg']
-const isAllowed = f => ALLOWED.includes(f.type) || /\.(png|jpe?g)$/i.test(f.name)
+const isImg = f =>
+  f.type === 'image/png' ||
+  f.type === 'image/jpeg' ||
+  /\.(png|jpe?g)$/i.test(f.name)
+
+// Documents are only allowed for the banner; each page becomes an image.
+const isDoc = f =>
+  f.type === 'application/pdf' || /\.(pdf|docx?)$/i.test(f.name)
+
 
 // Build a Cloudinary delivery URL (optionally with a transformation) straight
 // from a resource returned by the admin API.
@@ -70,7 +78,8 @@ const Pictures = () => {
 
   const isVideo = folder != null && isVideoCard(cards[folder])
   const cloudFolder = folder == null ? null : toCloudFolder(folder)
-  const folderLabel = folder === 'banner' ? 'Banner' : cards[folder]
+  const isBanner = folder === 'banner'
+  const folderLabel = isBanner ? 'Banner' : cards[folder]
   const showStep2 = folder != null && !isVideo
   const blocked = busy || uploading
   const videoIdx = isVideo ? videoOrdinal(folder) : -1
@@ -132,20 +141,42 @@ const Pictures = () => {
 
   const uploadFiles = async dropped => {
     if (blocked || !cloudFolder) return
+    const isBanner = folder === 'banner'
 
-    const files = dropped.filter(isAllowed)
-    const skipped = dropped.length - files.length
+    // Images always allowed; documents (converted page-by-page) only for banner.
+    const accepted = dropped.filter(f => isImg(f) || (isBanner && isDoc(f)))
+    const skipped = dropped.length - accepted.length
     if (skipped > 0)
-      alert(`${skipped} file(s) skipped — only PNG and JPG/JPEG are allowed.`)
-    if (!files.length) return
+      alert(
+        `${skipped} file(s) skipped — only ${
+          isBanner ? 'PNG, JPG/JPEG, PDF, DOC, DOCX' : 'PNG and JPG/JPEG'
+        } are allowed.`
+      )
+    if (!accepted.length) return
+
+    // Images first (client-numbered), then docs (server numbers after those).
+    const files = accepted
+      .filter(f => !isDoc(f))
+      .concat(accepted.filter(isDoc))
 
     setUploading(true)
     setProgress({ done: 0, total: files.length, label: 'Uploading…' })
     let n = images.reduce((m, r) => Math.max(m, imgNum(r.public_id)), 0)
     for (let i = 0; i < files.length; i++) {
-      const url = await readDataUrl(files[i])
-      n += 1
-      await post('cdupload=1', { url, folder: cloudFolder, name: n })
+      const file = files[i]
+      if (isDoc(file)) {
+        setProgress({
+          done: i,
+          total: files.length,
+          label: 'Converting document…',
+        })
+        const url = await uploadRaw(file)
+        await post('cddoc=1&folder=' + cloudFolder, { url, filename: file.name })
+      } else {
+        const url = await readDataUrl(file)
+        n += 1
+        await post('cdupload=1', { url, folder: cloudFolder, name: n })
+      }
       setProgress({ done: i + 1, total: files.length, label: 'Uploading…' })
     }
     // renumber so names stay gapless (also fixes any pre-existing gaps)
@@ -276,7 +307,10 @@ const Pictures = () => {
               <input
                 ref={picInput}
                 type="file"
-                accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                accept={
+                  'image/png,image/jpeg,.png,.jpg,.jpeg' +
+                  (isBanner ? ',application/pdf,.pdf,.doc,.docx' : '')
+                }
                 multiple
                 hidden
                 onChange={onSelectPictures}
@@ -317,7 +351,9 @@ const Pictures = () => {
             }}
           >
             <div className="tac" style={{ color: '#888', marginBottom: 8 }}>
-              Drag &amp; drop PNG or JPG/JPEG here to upload
+              {isBanner
+                ? 'Drag & drop PNG, JPG/JPEG, or PDF/DOC/DOCX here'
+                : 'Drag & drop PNG or JPG/JPEG here to upload'}
             </div>
 
             {loading ? (
