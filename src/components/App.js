@@ -110,8 +110,14 @@ const menuItems = (ms, setVisible) =>
 const rightItems = (
   <SMenu.Item
     onClick={() => window.open('https://butterflyonline.com/', '_new')}
+    style={{ padding: 6 }}
   >
-    <img src="/images/butterfly-logo.png" title="Butterfly" alt="" />
+    <img
+      src="/images/butterfly-logo.png"
+      title="Butterfly"
+      alt=""
+      style={{ margin: 0, width: 'auto', height: 'calc(2.85714286em - 12px)' }}
+    />
   </SMenu.Item>
 )
 
