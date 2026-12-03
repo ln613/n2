@@ -123,6 +123,11 @@ export const replaceList = (doc, id, list, obj) =>
       { $set: { [list + '.$']: obj } }
     )
 
+export const removeFromList = (doc, id, list, itemId) =>
+  db
+    .collection(doc)
+    .update({ id: +id }, { $pull: { [list]: { id: +itemId } } })
+
 export const clearList = (doc, id, list) =>
   db.collection(doc).update({ id: +id }, { $set: { [list]: [] } })
 

@@ -21,6 +21,7 @@ import {
   addToList,
   add,
   replaceList,
+  removeFromList,
   replace,
   update,
   count,
@@ -116,6 +117,10 @@ export const handler = async (event, context) => {
       r = await changeYears(q.tid, q.year)
     } else if (q.doc) {
       r = await update(q.doc, body)
+    }
+  } else if (method === 'DELETE') {
+    if (q.doc && q.id && q.list && q.item) {
+      r = await removeFromList(q.doc, q.id, q.list, q.item)
     }
   } else if (method === 'PURGE') {
     if (q.doc) {

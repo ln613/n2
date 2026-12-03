@@ -60,6 +60,12 @@ export const actionData = {
     path: 'tournament.teams[id]',
     methods: ['post', 'put', 'patch', 'delete'],
   },
+  // deleteTournamentTeam({ id1: tournamentId, id: teamId })
+  tournamentTeam: {
+    url: admin + 'doc=tournaments&id={id1}&list=teams&item={id}',
+    path: 'tournament.teams[id]',
+    method: 'delete',
+  },
   cats: {
     url: api + 'doc=cats',
   },
