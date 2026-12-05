@@ -875,19 +875,28 @@ export const resetTeams = body => {
     if (body.upDownGroup == 1) {
       t.teams.forEach(x => x.upDownGroup.pop())
       return update('tournaments', t)
-    } else if (t.teams) {
-      t.teams.forEach(x => {
+    } else if (t.teams || t.schedules) {
+      if (hasPlayedMatches(t)) throw new Error('Matches have been played')
+      ;(t.teams || []).forEach(x => {
         delete x.group
         delete x.upDownGroup
       })
       delete t.schedules
       delete t.games
-      return update('tournaments', t)
+      // replace (not update/$set) so the deleted fields are removed in the db
+      return replace('tournaments', t)
     } else {
       return 'N/A'
     }
   })
 }
+
+// Team results live in t.games; single RR results on the schedule matches.
+const hasPlayedMatches = t =>
+  (t.games || []).length > 0 ||
+  (t.schedules || []).some(s =>
+    (s.matches || []).some(m => m.result && m.result !== '0:0')
+  )
 
 export const giant = async body => {
   const id = +body.id

@@ -98,6 +98,11 @@ export const actionData = {
     url: admin + 'gengroup=1',
     method: 'post',
   },
+  // postReset({ id }): clear groups, schedules and games of a tournament
+  reset: {
+    url: admin + 'reset=1',
+    method: 'post',
+  },
   games: {
     url: api + 'games', // ?
   },

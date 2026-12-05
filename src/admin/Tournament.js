@@ -11,7 +11,7 @@ import { withMount, withParams, withLoad, withLoadForce } from '@ln613/compose'
 import { withRouter, Link } from 'react-router-dom'
 import { withSuccess } from 'utils/ui'
 
-const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six']
+const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven']
 
 const b1 = p => (
   <Fragment>
@@ -71,8 +71,27 @@ const b1 = p => (
         Generate KO
       </Link>
     ) : null}
+    {p.canReset ? (
+      <Link className="item" onClick={() => confirmReset(p)} to="#">
+        Reset Groups/Schedules
+      </Link>
+    ) : null}
   </Fragment>
 )
+
+const confirmReset = p =>
+  !p.isLoading &&
+  window.confirm('Delete all groups and schedules of this tournament?') &&
+  p.postReset({ id: p.id })
+
+// Results are on t.games (team) or on the schedule matches (single RR).
+const hasPlayedMatches = t =>
+  !isEmpty(t.games) ||
+  (t.schedules || []).some(s =>
+    (s.matches || []).some(m => m.result && m.result !== '0:0')
+  )
+
+const hasGroups = t => !isEmpty(t.teams) && !isNil(t.teams[0].group)
 
 const Tournament = p => (
   <div>
@@ -155,6 +174,10 @@ export default compose(
         isEmpty(t.schedules)),
     canGenerateKO:
       !isEmpty(t.teams) && !isNil(t.teams[0].group) && !isEmpty(t.schedules),
+    canReset:
+      !t.isUpDown &&
+      (hasGroups(t) || !isEmpty(t.schedules)) &&
+      !hasPlayedMatches(t),
   })),
   withProps(p => ({
     numOfButtons:
@@ -164,12 +187,18 @@ export default compose(
         p.canGenerateSchedule2,
         p.canGenerateGroup,
         p.canGenerateKO,
+        p.canReset,
       ].filter(x => x === true).length + 1,
   })),
   withSuccess(
     ['tour', 'genrr', 'gengroup'],
     () => alert('Saved'),
     () => alert('Error happened!')
+  ),
+  withSuccess(
+    'reset',
+    p => p.getTournament({ id: p.id }),
+    () => alert('Reset failed. Matches may have been played.')
   ),
   withRouter,
   withMobile
