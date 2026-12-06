@@ -891,6 +891,44 @@ export const resetTeams = body => {
   })
 }
 
+// Swap the groups of 2 teams, and swap them in the group schedules (their
+// matches' games are regenerated for the new pairings).
+export const swapTeamGroups = async (id, t1, t2) => {
+  const t = await getById('tournaments', id)
+  validateSwap(t, t1, t2)
+  const a = t.teams.find(x => x.id === t1)
+  const b = t.teams.find(x => x.id === t2)
+  ;[a.group, b.group] = [b.group, a.group]
+  ;(t.schedules || []).forEach(s => swapInSchedule(t, s, t1, t2))
+  return update(
+    'tournaments',
+    t.schedules ? { id, teams: t.teams, schedules: t.schedules } : { id, teams: t.teams }
+  )
+}
+
+const validateSwap = (t, t1, t2) => {
+  if (!t) throw new Error('Tournament not found')
+  const a = (t.teams || []).find(x => x.id === t1)
+  const b = (t.teams || []).find(x => x.id === t2)
+  if (!a || !b) throw new Error('Team not found')
+  if (isNil(a.group) || a.group == b.group)
+    throw new Error('Teams must be in different groups')
+  if (hasPlayedMatches(t)) throw new Error('Matches have been played')
+  if ((t.schedules || []).some(s => s.ko))
+    throw new Error('KO schedules exist')
+}
+
+const swapInSchedule = (t, s, t1, t2) => {
+  const sw = x => (x == t1 ? t2 : x == t2 ? t1 : x)
+  ;(s.matches || []).forEach(m => {
+    if (m.home != sw(m.home) || m.away != sw(m.away)) {
+      m.home = sw(m.home)
+      m.away = sw(m.away)
+      m.games = gengames(t, m.home, m.away)
+    }
+  })
+}
+
 // Team results live in t.games; single RR results on the schedule matches.
 const hasPlayedMatches = t =>
   (t.games || []).length > 0 ||

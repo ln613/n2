@@ -28,6 +28,7 @@ import {
   groupmatch,
   upDownGames,
   resetTeams,
+  swapTeamGroups,
   giant,
   rr2single,
 } from './utils/db'
@@ -86,6 +87,8 @@ export const handler = async (event, context) => {
       r = await nogame(body)
     } else if (q.reset) {
       r = await resetTeams(body)
+    } else if (q.swapteams) {
+      r = await swapTeamGroups(+body.id, +body.t1, +body.t2)
     } else if (q.giant) {
       r = await giant(body)
     } else if (q.doc && q.id && q.list) {

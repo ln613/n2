@@ -45,6 +45,13 @@ export const isEmpty = either(isNil, _isEmpty)
 
 export const toSingleArray = x => (is(Array, x) ? x : [x])
 
+// Results are on t.games (team) or on the schedule matches (single RR).
+export const hasPlayedMatches = t =>
+  !isEmpty(t.games) ||
+  (t.schedules || []).some(s =>
+    (s.matches || []).some(m => m.result && m.result !== '0:0')
+  )
+
 export const cdurl = (l, c, n, f) =>
   l.cdVersion
     ? `http://res.cloudinary.com/vttc/image/upload/${f ? f + '/' : ''}v${

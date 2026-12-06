@@ -4,7 +4,7 @@ import { find, isNil } from 'ramda'
 import { connect } from '@ln613/state'
 import { Button } from 'semantic-ui-react'
 import actions from 'utils/actions'
-import { isEmpty } from 'utils'
+import { isEmpty, hasPlayedMatches } from 'utils'
 import { tourSelector } from 'utils/selectors'
 import { TextBox, CheckBox, withMobile } from '@ln613/ui/semantic'
 import { withMount, withParams, withLoad, withLoadForce } from '@ln613/compose'
@@ -83,13 +83,6 @@ const confirmReset = p =>
   !p.isLoading &&
   window.confirm('Delete all groups and schedules of this tournament?') &&
   p.postReset({ id: p.id })
-
-// Results are on t.games (team) or on the schedule matches (single RR).
-const hasPlayedMatches = t =>
-  !isEmpty(t.games) ||
-  (t.schedules || []).some(s =>
-    (s.matches || []).some(m => m.result && m.result !== '0:0')
-  )
 
 const hasGroups = t => !isEmpty(t.teams) && !isNil(t.teams[0].group)
 

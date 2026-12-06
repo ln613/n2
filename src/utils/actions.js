@@ -103,6 +103,11 @@ export const actionData = {
     url: admin + 'reset=1',
     method: 'post',
   },
+  // postSwapTeams({ id, t1, t2 }): swap the groups of 2 teams
+  swapTeams: {
+    url: admin + 'swapteams=1',
+    method: 'post',
+  },
   games: {
     url: api + 'games', // ?
   },
